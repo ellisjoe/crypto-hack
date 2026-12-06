@@ -1,0 +1,11 @@
+[package]
+name = "crypto-hack-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bitvec = "1.1.1"
+crypto-bigint = { version = "0.7.11", features = ["alloc"] }
+malachite = "0.14.0"
+num-bigint = "0.5.1"
+num-integer = "0.1.47"
