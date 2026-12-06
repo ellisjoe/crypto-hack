@@ -1,3 +1,4 @@
+use std::arch::aarch64::{vaesimcq_u8, vld1q_u8, vst1q_u8};
 use std::fmt::{Display, Write};
 
 struct Block([[u8; 4]; 4]);
@@ -67,10 +68,8 @@ fn decryption() {
 
 const N_ROUNDS: usize = 10;
 const R_CON: [u8; 32] = [
-    0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40,
-    0x80, 0x1B, 0x36, 0x6C, 0xD8, 0xAB, 0x4D, 0x9A,
-    0x2F, 0x5E, 0xBC, 0x63, 0xC6, 0x97, 0x35, 0x6A,
-    0xD4, 0xB3, 0x7D, 0xFA, 0xEF, 0xC5, 0x91, 0x39,
+    0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1B, 0x36, 0x6C, 0xD8, 0xAB, 0x4D, 0x9A,
+    0x2F, 0x5E, 0xBC, 0x63, 0xC6, 0x97, 0x35, 0x6A, 0xD4, 0xB3, 0x7D, 0xFA, 0xEF, 0xC5, 0x91, 0x39,
 ];
 
 struct Key(Block);
@@ -118,13 +117,15 @@ impl Key {
         block = block.add_round_key(first_key);
 
         for Key(round_key) in round_keys {
-            block = block.inv_shift_rows()
+            block = block
+                .inv_shift_rows()
                 .inv_sub_bytes()
                 .add_round_key(round_key)
                 .inv_mix_columns();
         }
 
-        block.inv_shift_rows()
+        block
+            .inv_shift_rows()
             .inv_sub_bytes()
             .add_round_key(last_key)
     }
@@ -135,7 +136,7 @@ impl Block {
         let state = &mut self.0;
         for i in 0..4 {
             for j in 0..4 {
-                state[i][j] = state[i][j] ^ round_key[i][j];
+                state[i][j] ^= round_key[i][j];
             }
         }
         self
@@ -144,10 +145,7 @@ impl Block {
     fn inv_sub_bytes(mut self) -> Block {
         let state = &mut self.0;
         for i in 0..4 {
-            for j in 0..4 {
-                let val = state[i][j];
-                state[i][j] = INV_S_BOX[val as usize];
-            }
+            state[i] = state[i].map(|v| INV_S_BOX[v as usize]);
         }
         self
     }
@@ -174,6 +172,19 @@ impl Block {
             state[i] = mix_column(state[i]);
         }
         self
+    }
+
+    fn inv_mix_columns_hw(self) -> Block {
+        unsafe {
+            let mut bytes = self.0;
+
+            let state = vld1q_u8(bytes.as_flattened().as_ptr());
+            let state = vaesimcq_u8(state);
+
+            vst1q_u8(bytes.as_flattened_mut().as_mut_ptr(), state);
+
+            Block(bytes)
+        }
     }
 
     fn inv_mix_columns(mut self) -> Block {
