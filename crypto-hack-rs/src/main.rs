@@ -10,6 +10,7 @@ mod modular_arithmetic;
 pub mod ofb_symmetry;
 pub mod password_as_keys;
 pub mod symmetric;
+pub mod bean_counter;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
