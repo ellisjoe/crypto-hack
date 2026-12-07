@@ -7,6 +7,7 @@ mod modular_arithmetic;
 pub mod symmetric;
 pub mod password_as_keys;
 pub mod ecb_oracle;
+pub mod ecb_cbc_wtf;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
