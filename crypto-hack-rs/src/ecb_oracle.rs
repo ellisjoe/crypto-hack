@@ -1,4 +1,3 @@
-use std::error::Error;
 use crate::Result;
 use reqwest::Client;
 use serde_json::Value;
@@ -12,13 +11,13 @@ async fn ecb_oracle() -> Result<()> {
     loop {
         let next = find_next_byte(&flag).await?;
         flag.push(next);
-        let result = String::from_utf8(flag.clone())?;
+        let result = str::from_utf8(&flag)?;
 
-        println!("New flag: {}", result);
-
-        if result.ends_with("}") {
+        if next == b'}' {
             println!("Flag: {}", result);
             return Ok(());
+        } else {
+            println!("New flag: {}", result);
         }
     }
 }
@@ -32,7 +31,7 @@ async fn find_next_byte(flag: &Vec<u8>) -> Result<u8> {
     // If we don't add one, then when the flag is 15 bytes, we'd still be in block 0, but need
     // to pass in a prefix of size 0 in order to break the last byte and we'd get an error from the
     // endpoint
-    let block_num = (flag.len() + 1) / 16;
+    let block_num = (flag.len() + 1) / BLOCK_SIZE;
 
     let start = block_num * BLOCK_SIZE;
     let end = start + BLOCK_SIZE;
@@ -55,11 +54,12 @@ async fn find_next_byte(flag: &Vec<u8>) -> Result<u8> {
         attempt.push(byte);
 
         tasks.spawn(async move {
-            (attempt_client.encrypt(&attempt).await.unwrap()[start..end].to_vec(), byte)
+            Result::Ok((attempt_client.encrypt(&attempt).await?[start..end].to_vec(), byte))
         });
     }
 
-    while let Some(Ok((result, byte))) = tasks.join_next().await {
+    while let Some(task_result) = tasks.join_next().await {
+        let (result, byte) = task_result??;
         if result == encrypted {
             return Ok(byte);
         }
