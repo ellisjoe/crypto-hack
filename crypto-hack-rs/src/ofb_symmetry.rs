@@ -28,6 +28,18 @@ async fn ofb_symmetry() -> Result<()> {
     Ok(())
 }
 
+#[tokio::test]
+async fn ofb_symmetry2() -> Result<()> {
+    let client = Api::new();
+    let mut encrypted = client.encrypt_flag().await?;
+    let (iv, ciphertext) = encrypted.split_at_mut(16);
+
+    let plaintext = client.encrypt(ciphertext, iv).await?;
+
+    println!("{}", String::from_utf8(plaintext)?);
+    Ok(())
+}
+
 struct Api {
     client: Client,
 }
