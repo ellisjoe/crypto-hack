@@ -1,7 +1,8 @@
-use malachite::base::num::arithmetic::traits::{ExtendedGcd, Gcd, ModPow};
+use malachite::base::num::arithmetic::traits::{ExtendedGcd, Gcd, Mod, ModPow, UnsignedAbs};
 use malachite::base::num::basic::traits::One;
 use malachite::base::num::logic::traits::BitIterable;
-use malachite::Natural;
+use malachite::{Integer, Natural};
+use malachite::base::num::conversion::traits::PowerOf2Digits;
 use crate::crypto::euclidean::extended_euclidian;
 
 #[test]
@@ -75,4 +76,21 @@ fn private_keys() {
 
     println!("{N}");
     println!("{:?}", e.extended_gcd(totient));
+}
+
+#[test]
+fn decryption() {
+    let p: &Natural = &"857504083339712752489993810777".parse().unwrap();
+    let q: &Natural = &"1029224947942998075080348647219".parse().unwrap();
+    let e: &Natural = &"65537".parse().unwrap();
+    let N = &(p * q);
+
+    let totient = &((p - Natural::ONE) * (q - Natural::ONE));
+    let (_, d, _) = &e.extended_gcd(totient);
+    let d = d.mod_op(Integer::from(N)).unsigned_abs();
+
+    let c: &Natural = &"77578995801157823671636298847186723593814843845525223303932".parse().unwrap();
+    let decrypted = c.mod_pow(d, N);
+
+    println!("{decrypted}");
 }
