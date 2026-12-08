@@ -86,7 +86,7 @@ fn decryption() {
 
     let totient = &((p - Natural::ONE) * (q - Natural::ONE));
     let (_, d, _) = &e.extended_gcd(totient);
-    let d = d.mod_op(Integer::from(N)).unsigned_abs();
+    let d = d.mod_op(Integer::from(totient)).unsigned_abs();
 
     let c: &Natural = &"77578995801157823671636298847186723593814843845525223303932".parse().unwrap();
     let decrypted = c.mod_pow(d, N);
@@ -106,4 +106,19 @@ fn rsa_signatures() {
     let signature = hash.mod_pow(d, N);
 
     println!("{signature}");
+}
+
+#[test]
+fn monoprime() {
+    let N: &Natural = &"171731371218065444125482536302245915415603318380280392385291836472299752747934607246477508507827284075763910264995326010251268493630501989810855418416643352631102434317900028697993224868629935657273062472544675693365930943308086634291936846505861203914449338007760990051788980485462592823446469606824421932591".parse().unwrap();
+    let e: &Natural = &"65537".parse().unwrap();
+    let ct: &Natural = &"161367550346730604451454756189028938964941280347662098798775466019463375610700074840105776873791605070092554650190486030367121011578171525759600774739890458414593857709994072516290998135846956596662071379067305011746842247628316996977338024343628757374524136260758515864509435302781735938531030576289086798942".parse().unwrap();
+
+    let totient = &(N - Natural::ONE);
+    let (_, d, _) = e.extended_gcd(totient);
+    let d = d.mod_op(Integer::from(totient)).unsigned_abs();
+
+    let decrypted = ct.mod_pow(d, N);
+    let bytes = decrypted.to_power_of_2_digits_desc(8);
+    println!("{}", String::from_utf8(bytes).unwrap());
 }
